@@ -206,12 +206,12 @@ The live backend runs on Devin's k3s homelab. Its deploy config lives in a separ
 
 The homelab has one GPU for several AI apps, so production puts a small proxy, `gpu-gate`, in front of Ollama and sets `AI_BASE_URL=http://gpu-gate:11434/reminder`. The homelab controller can give the GPU to one app at a time or leave it shared. While another app owns it, the gate answers this API's model calls with a fast 503. What that means for users is in [AI.md](AI.md#shared-gpu-in-production).
 
-### Fixes applied at build time (should move into this repo)
+### Former build-time fixes (now in this repo)
 
-The pipeline patches the pinned commit before building. Each of these is a real problem in `main` and should be fixed here so the overrides can be removed:
+The pipeline used to patch these before building. They are fixed here, so the overrides in `chevvyy/reminder-app` must be removed when `UPSTREAM_SHA` moves to a commit that contains them (its Tomcat override would otherwise pin 11.0.29, older than what Spring Boot now brings in):
 
-| Problem | Override in production |
+| Problem | Fix |
 | --- | --- |
-| Spring Boot 4.1.1 pulls Tomcat 11.0.24, which has 4 fixable CRITICAL CVEs (auth/constraint bypass) | `<tomcat.version>11.0.29</tomcat.version>` in `User/pom.xml` |
+| Spring Boot 4.1.1 had a CRITICAL CVE (CVE-2026-59414) and pulled Tomcat 11.0.24, which has 4 more | Spring Boot 4.1.4 in `User/pom.xml` (brings Tomcat 11.0.30) |
 | `gcr.io/distroless/java21-debian12` ships a `libbrotli1` with a fixable CRITICAL | `java21-debian13:nonroot` base in `User/Dockerfile` |
-| `deploy/k8s/db-init.yaml`: Kubernetes turns `$$` in container args into `$`, so psql receives `do $ begin` and the Job fails | `$$` escaped as `$$$$` in the rendered Job |
+| Kubernetes turns `$$` in container args into `$`, so psql received `do $ begin` and the `db-init` Job failed | `$$` written as `$$$$` in `deploy/k8s/db-init.yaml` |

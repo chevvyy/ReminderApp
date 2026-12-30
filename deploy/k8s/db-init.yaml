@@ -55,16 +55,17 @@ spec:
                   name: postgres-env
                   key: PG_APP_PASSWORD
           command: ["/bin/sh", "-ec"]
+          # Kubernetes turns $$ in args into $, so psql's $$ quotes are written as $$$$.
           args:
             - |
               until pg_isready -q; do echo "waiting for postgres"; sleep 3; done
               # schema.sql was written for Supabase and revokes from its anon/authenticated
               # roles. Plain Postgres doesn't have them, so create them (no login, no rights).
               psql -v ON_ERROR_STOP=1 -q <<'SQL'
-              do $$ begin
+              do $$$$ begin
                 if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
                 if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
-              end $$;
+              end $$$$;
               SQL
               psql -v ON_ERROR_STOP=1 -q -f /schema/schema.sql
               psql -v ON_ERROR_STOP=1 -q -v app_pw="$APP_PASSWORD" <<'SQL'
